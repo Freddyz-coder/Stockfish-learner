@@ -1,0 +1,11 @@
+node_modules/
+dist/
+src-tauri/target/
+stockfish/*
+!stockfish/README.md
+*.log
+*.tsbuildinfo
+
+# Large downloaded puzzle/game datasets; keep only the folder documentation.
+PuzzleDatabase/*
+!PuzzleDatabase/README.md

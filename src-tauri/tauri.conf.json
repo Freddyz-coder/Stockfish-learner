@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Stockfish Learner",
+  "version": "0.2.0",
+  "identifier": "io.stockfishlearner.desktop",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Stockfish Learner",
+        "width": 1220,
+        "height": 800,
+        "minWidth": 980,
+        "minHeight": 680,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["pacman"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "resources": [
+      "resources/eco/*",
+      "resources/NOTICE"
+    ],
+    "linux": {
+      "pacman": {
+        "pkgname": "stockfish-learner",
+        "pkgrel": "1",
+        "depends": ["webkit2gtk-4.1", "gtk3"]
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+# Stockfish Learner — Third-Party Notices & Data Attribution
+
+## Bundled Opening Database (`src-tauri/resources/eco/`)
+
+The bundled chess opening database files (`ecoA.json`, `ecoB.json`, `ecoC.json`, `ecoD.json`, `ecoE.json`, and `eco_interpolated.json`) are sourced from:
+
+- **Repository:** https://github.com/JeffML/eco.json
+- **Pinned Commit:** `36cfd9227f553dec1d39ee20fa0775eea8f8e165`
+- **Maintainer:** Jeff Lowery (`@chess-openings/eco.json`), actively maintained successor to `omuryanikoglu/eco.json` (originally `hayatbiralem/eco.json`)
+- **License:** MIT License (see `src-tauri/resources/eco/LICENSE`, Copyright (c) 2017 Ömür Yanıkoğlu)
+
+### Upstream Opening Data Sources Merged in `eco.json`
+- `eco_tsv`: Lichess chess-openings (https://github.com/lichess-org/chess-openings)
+- `scid`: SCID (Shane's Chess Information Database, Shane Hudson)
+- `eco_wikip`: Wikipedia List of Chess Openings
+- `wiki_b`: Wikibooks Chess Opening Theory
+- `ct`: ChessTempo
+- `chessGraph`: chess-graph (https://github.com/Destaq/chess-graph)
+- `chronos`: chronos eco.pgn
+- `icsbot`: icsbot eco.txt
+- `pgn`: Various public PGN collections
+- Additional tooling/ECO curation credits: `@niklasf` (https://github.com/niklasf/eco)
+
+## Application Licensing Note
+
+Stockfish Learner incorporates `GPL-3.0-or-later` libraries (`@lichess-org/chessground`, `shakmaty`, `pgn-reader`). Any distributed build of this application is subject to the GNU General Public License v3.0 or later.
+Stockfish 19 is an external GPL-3.0 chess engine binary provided separately by the user in `stockfish/` and invoked strictly over UCI stdio.

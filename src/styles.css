@@ -1,0 +1,266 @@
+:root {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: #12151e;
+  color: #e6ebf4;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  user-select: none;
+}
+
+.app-shell {
+  display: flex;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+  background: radial-gradient(circle at 60% 25%, #1a2130 0%, #12151e 70%);
+}
+
+.left-rail {
+  width: 60px;
+  min-width: 60px;
+  background-color: #161a24;
+  border-right: 1px solid #232a3a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+}
+
+.rail-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #7d879b;
+  transition: all 140ms ease;
+}
+
+.rail-btn:hover:not(:disabled) {
+  background: #202738;
+  color: #d7e0f0;
+}
+
+.rail-btn.active {
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+}
+
+.rail-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 28px;
+  position: relative;
+}
+
+/* Home square cards matching En Croissant style */
+.home-card {
+  border-radius: 12px;
+  border: 1.5px solid #262f42;
+  background: #181d28;
+  padding: 24px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 205px;
+  transition: border-color 150ms ease, transform 150ms ease, background-color 150ms ease;
+}
+
+.home-card:hover:not(.disabled) {
+  border-color: #3b82f6;
+  background: #1c2230;
+  transform: translateY(-2px);
+}
+
+.home-card.disabled {
+  opacity: 0.56;
+}
+
+/* Welcome subtle chess silhouettes */
+.welcome-bg {
+  position: relative;
+  min-height: calc(100vh - 48px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.platform-card {
+  border-radius: 12px;
+  border: 1.5px solid #2b3346;
+  background: #191f2c;
+  padding: 22px 24px;
+  cursor: pointer;
+  transition: all 150ms ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.platform-card:hover {
+  border-color: #425374;
+  background: #1e2535;
+}
+
+.platform-card.selected {
+  border-color: #3b82f6;
+  background: rgba(37, 99, 235, 0.14);
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.45);
+}
+
+.confirm-btn-idle {
+  background-color: #7d8594 !important;
+  color: #0b0e14 !important;
+  font-weight: 700 !important;
+  border: 1px solid #9099aa !important;
+}
+
+.confirm-btn-ready {
+  background-color: #4ade80 !important;
+  color: #09130c !important;
+  font-weight: 700 !important;
+  border: 1px solid #22c55e !important;
+  box-shadow: 0 6px 20px rgba(74, 222, 128, 0.25);
+}
+
+/* Section 2 pill loading bar matching mockup */
+.pill-progress-outer {
+  width: 100%;
+  height: 24px;
+  border-radius: 999px;
+  border: 2.5px solid #354156;
+  background: #141923;
+  overflow: hidden;
+  padding: 2px;
+}
+
+.pill-progress-inner {
+  height: 100%;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #22c55e,
+    #22c55e 12px,
+    #4ade80 12px,
+    #4ade80 24px
+  );
+  background-size: 34px 34px;
+  animation: stripe-slide 1.2s linear infinite;
+  transition: width 260ms ease;
+}
+
+@keyframes stripe-slide {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 34px 0;
+  }
+}
+
+/* Board themes & responsive wrapper */
+.cg-wrap {
+  box-sizing: content-box;
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.48);
+}
+
+.cg-wrap coords {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.cg-wrap coords.ranks {
+  left: 3px;
+  top: 0;
+  height: 100%;
+  width: 14px;
+}
+
+.cg-wrap coords.ranks coord {
+  transform: none;
+  flex: 0 0 12.5%;
+  line-height: 1;
+  padding-top: 3px;
+}
+
+.cg-wrap coords.files {
+  left: 0;
+  bottom: 2px;
+  width: 100%;
+  height: auto;
+  text-align: right;
+}
+
+.cg-wrap coords.files coord {
+  flex: 0 0 12.5%;
+  padding-right: 4px;
+  line-height: 1;
+}
+
+.board-theme-blue cg-board {
+  background-image: none !important;
+  background-color: #dee3e6 !important;
+}
+
+.board-theme-blue cg-board square.black {
+  background-color: #6b8cae !important;
+}
+
+.board-theme-green cg-board {
+  background-image: none !important;
+  background-color: #eeeed2 !important;
+}
+
+.board-theme-green cg-board square.black {
+  background-color: #769656 !important;
+}
+
+/* Move pill active highlight */
+.move-chip {
+  padding: 2px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.move-chip:hover {
+  background: #273248;
+}
+
+.move-chip.active {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+/* Danger zone card */
+.danger-zone-card {
+  border: 1.5px solid rgba(239, 68, 68, 0.45);
+  background: rgba(127, 29, 29, 0.14);
+  border-radius: 12px;
+  padding: 18px 20px;
+}

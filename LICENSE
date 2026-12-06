@@ -1,0 +1,7 @@
+Stockfish Learner is licensed under the GNU General Public License v3.0 or later (GPL-3.0-or-later) due to its integration of GPL-3.0-or-later dependencies (@lichess-org/chessground, shakmaty, pgn-reader).
+
+See https://www.gnu.org/licenses/gpl-3.0.txt for the full license text.
+
+Bundled chess opening JSON files in src-tauri/resources/eco/ are from https://github.com/JeffML/eco.json (commit 36cfd9227f553dec1d39ee20fa0775eea8f8e165) under the MIT License (see src-tauri/resources/eco/LICENSE and src-tauri/resources/NOTICE).
+
+Stockfish 19 is an external GPL-3.0 program supplied separately by the user in the stockfish/ directory and is never bundled or modified by this software.
