@@ -43,6 +43,7 @@ pub fn build_board_state(
     uci_moves: &[String],
     eco_book: Option<&EcoBook>,
     resigned_by: Option<&str>,
+    timed_out_by: Option<&str>,
 ) -> AppResult<BoardStatePayload> {
     let mut pos = Chess::default();
     let mut moves = Vec::with_capacity(uci_moves.len());
@@ -79,7 +80,19 @@ pub fn build_board_state(
     let threefold = seen_counts.get(&current_zob).copied().unwrap_or(0) >= 3;
     let fifty_move = pos.halfmoves() >= 100;
 
-    let (is_game_over, result, termination_reason) = if let Some(resigner) = resigned_by {
+    let (is_game_over, result, termination_reason) = if let Some(timed_out) = timed_out_by {
+        if timed_out != "white" && timed_out != "black" {
+            return Err(AppError::Chess(format!(
+                "Invalid timeout side: {timed_out}"
+            )));
+        }
+        let res = if timed_out == "white" { "0-1" } else { "1-0" };
+        (
+            true,
+            res.to_string(),
+            Some(format!("{timed_out} forfeited on time")),
+        )
+    } else if let Some(resigner) = resigned_by {
         let res = if resigner == "white" { "0-1" } else { "1-0" };
         (true, res.to_string(), Some(format!("{resigner} resigned")))
     } else if pos.is_checkmate() {
@@ -479,10 +492,21 @@ mod tests {
             "g1f3".into(), "g8f6".into(),
             "f3g1".into(), "f6g8".into(),
         ];
-        let state = build_board_state(&seq, None, None).unwrap();
+        let state = build_board_state(&seq, None, None, None).unwrap();
         assert!(state.is_game_over);
         assert_eq!(state.result, "1/2-1/2");
         assert_eq!(state.termination_reason.as_deref(), Some("Threefold repetition"));
+    }
+
+    #[test]
+    fn board_state_records_timeout_result() {
+        let state = build_board_state(&[], None, None, Some("white")).unwrap();
+        assert!(state.is_game_over);
+        assert_eq!(state.result, "0-1");
+        assert_eq!(
+            state.termination_reason.as_deref(),
+            Some("white forfeited on time")
+        );
     }
 
     #[test]

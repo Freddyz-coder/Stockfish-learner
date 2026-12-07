@@ -31,11 +31,14 @@ import {
   IconRefresh,
   IconRepeat,
   IconSettings,
+  IconShare,
   IconSquare,
   IconUser,
 } from '@tabler/icons-react';
 import { api } from '../api';
 import { ChessboardWrapper } from '../components/ChessboardWrapper';
+import { ClockControls, ClockStrip, type ClockColor } from '../components/ChessClock';
+import { ShareGameModal } from '../components/ShareGameModal';
 import type {
   AppRoute,
   AppSettings,
@@ -101,7 +104,20 @@ export function PlayPage({
   const [syncingOther, setSyncingOther] = useState(false);
   const [otherErr, setOtherErr] = useState<string | null>(null);
 
+  const [clockMinutes, setClockMinutes] = useState(5);
+  const [clockIncrement, setClockIncrement] = useState(0);
+  const [whiteMs, setWhiteMs] = useState(5 * 60_000);
+  const [blackMs, setBlackMs] = useState(5 * 60_000);
+  const [clockActive, setClockActive] = useState<ClockColor | null>(null);
+  const [clockExpired, setClockExpired] = useState<ClockColor | null>(null);
+  const [startingGame, setStartingGame] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+
   const gameSessionRef = useRef(0);
+  const clockLastTickRef = useRef(0);
+  const clockStartedRef = useRef(false);
+  const clockExpiredRef = useRef<ClockColor | null>(null);
+  const timeoutSubmittedRef = useRef(false);
 
   const refreshProfiles = async () => {
     try {
@@ -140,14 +156,98 @@ export function PlayPage({
           ? 'black'
           : null;
 
+  const resetClock = (startImmediately = false) => {
+    const initialMs = Math.max(1, Math.round(clockMinutes)) * 60_000;
+    setWhiteMs(initialMs);
+    setBlackMs(initialMs);
+    setClockActive(startImmediately ? 'white' : null);
+    setClockExpired(null);
+    clockStartedRef.current = startImmediately;
+    clockExpiredRef.current = null;
+    timeoutSubmittedRef.current = false;
+  };
+
+  const ensureClockStarted = (turn: ClockColor) => {
+    if (clockStartedRef.current || clockExpiredRef.current) return;
+    clockStartedRef.current = true;
+    setClockActive(turn);
+  };
+
+  const applyClockAfterMove = (mover: ClockColor) => {
+    if (clockExpiredRef.current) return;
+    const incrementMs = Math.max(0, Math.round(clockIncrement)) * 1000;
+    if (mover === 'white') {
+      setWhiteMs((prev) => prev + incrementMs);
+    } else {
+      setBlackMs((prev) => prev + incrementMs);
+    }
+    clockStartedRef.current = true;
+    setClockActive(mover === 'white' ? 'black' : 'white');
+  };
+
+  useEffect(() => {
+    if (!clockActive || clockExpired) return;
+    clockLastTickRef.current = performance.now();
+    const interval = window.setInterval(() => {
+      const now = performance.now();
+      const elapsed = now - clockLastTickRef.current;
+      clockLastTickRef.current = now;
+      if (clockActive === 'white') {
+        setWhiteMs((prev) => Math.max(0, prev - elapsed));
+      } else {
+        setBlackMs((prev) => Math.max(0, prev - elapsed));
+      }
+    }, 100);
+    return () => window.clearInterval(interval);
+  }, [clockActive, clockExpired]);
+
+  useEffect(() => {
+    if (!clockActive) return;
+    const remaining = clockActive === 'white' ? whiteMs : blackMs;
+    if (remaining > 0) return;
+    const expired = clockActive;
+    const sessionId = gameSessionRef.current;
+    clockExpiredRef.current = expired;
+    setClockExpired(expired);
+    setClockActive(null);
+    setViewPly(null);
+    void api.stopEngineSearch().catch(() => {});
+    if (!timeoutSubmittedRef.current) {
+      timeoutSubmittedRef.current = true;
+      api
+        .getBoardState(uciMoves, null, expired)
+        .then((next) => {
+          if (gameSessionRef.current !== sessionId) return;
+          setUciMoves(next.move_history_uci);
+          setBoardState(next);
+        })
+        .catch((err) => setPlayError(String(err)));
+    }
+  }, [clockActive, whiteMs, blackMs, uciMoves]);
+
+  useEffect(() => {
+    if (boardState?.is_game_over) {
+      setClockActive(null);
+    }
+  }, [boardState?.is_game_over]);
+
   // Fetch preview state whenever stepping backward in move history
   useEffect(() => {
     if (viewPly === null) {
       setPreviewState(null);
       return;
     }
+    let cancelled = false;
     const slice = uciMoves.slice(0, viewPly);
-    api.getBoardState(slice).then(setPreviewState).catch(() => {});
+    api
+      .getBoardState(slice)
+      .then((next) => {
+        if (!cancelled) setPreviewState(next);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [viewPly, uciMoves]);
 
   // Save finished game once
@@ -170,7 +270,9 @@ export function PlayPage({
 
   // Trigger engine move when an Engine-controlled side is to move
   useEffect(() => {
-    if (!boardState || boardState.is_game_over || thinking) return;
+    if (!boardState || boardState.is_game_over || thinking || clockExpired || startingGame) {
+      return;
+    }
     const turnControl = boardState.turn === 'white' ? whiteControl : blackControl;
     if (turnControl !== 'engine') return;
     if (!engineStatus?.found) return;
@@ -179,6 +281,8 @@ export function PlayPage({
     if (engineKind === 'custom_stockfish' && !targetPid) return;
 
     const sessionId = gameSessionRef.current;
+    const mover = boardState.turn;
+    ensureClockStarted(mover);
     let cancelled = false;
 
     (async () => {
@@ -187,21 +291,30 @@ export function PlayPage({
       try {
         if (engineKind === 'stockfish') {
           const resp = await api.enginePlayMove(boardState.move_history_uci);
-          if (cancelled || gameSessionRef.current !== sessionId) return;
+          if (cancelled || gameSessionRef.current !== sessionId || clockExpiredRef.current) {
+            return;
+          }
           setUciMoves(resp.board_state.move_history_uci);
           setBoardState(resp.board_state);
           setViewPly(null);
           setLastSfNote(`Stockfish depth ${resp.depth} · eval ${(resp.score_cp / 100).toFixed(2)}`);
         } else if (targetPid) {
           const resp = await api.customEnginePlayMove(boardState.move_history_uci, targetPid);
-          if (cancelled || gameSessionRef.current !== sessionId) return;
+          if (cancelled || gameSessionRef.current !== sessionId || clockExpiredRef.current) {
+            return;
+          }
           setUciMoves(resp.board_state.move_history_uci);
           setBoardState(resp.board_state);
           setViewPly(null);
           setLastDecision(resp.decision);
         }
+        applyClockAfterMove(mover);
       } catch (err) {
-        if (!cancelled && gameSessionRef.current === sessionId) {
+        if (
+          !cancelled &&
+          gameSessionRef.current === sessionId &&
+          !clockExpiredRef.current
+        ) {
           setPlayError(String(err));
           await onRefreshEngine();
         }
@@ -213,7 +326,16 @@ export function PlayPage({
     return () => {
       cancelled = true;
     };
-  }, [boardState, whiteControl, blackControl, engineKind, customTargetProfileId, engineStatus?.found]);
+  }, [
+    boardState,
+    whiteControl,
+    blackControl,
+    engineKind,
+    customTargetProfileId,
+    engineStatus?.found,
+    clockExpired,
+    startingGame,
+  ]);
 
   const engineAvailable = Boolean(engineStatus?.found);
   const customAvailable = engineAvailable && (hasActiveModel || profiles.length > 0);
@@ -223,6 +345,7 @@ export function PlayPage({
     nextBlack: SideControl = blackControl
   ) => {
     gameSessionRef.current += 1;
+    setStartingGame(true);
     setThinking(false);
     setPlayError(null);
     setLastDecision(null);
@@ -231,6 +354,7 @@ export function PlayPage({
     setViewPly(null);
     setPreviewState(null);
     setUciMoves([]);
+    resetClock(true);
 
     if (nextWhite === 'human' && nextBlack === 'engine') {
       setOrientation('white');
@@ -238,10 +362,17 @@ export function PlayPage({
       setOrientation('black');
     }
     if (nextWhite === 'engine' || nextBlack === 'engine') {
+      await api.stopEngineSearch().catch(() => {});
       await api.newEngineGame().catch(() => {});
     }
-    const fresh = await api.getBoardState([]);
-    setBoardState(fresh);
+    try {
+      const fresh = await api.getBoardState([]);
+      setStartingGame(false);
+      setBoardState(fresh);
+    } catch (err) {
+      setStartingGame(false);
+      setPlayError(String(err));
+    }
   };
 
   const handleSwapSides = () => {
@@ -253,16 +384,33 @@ export function PlayPage({
   };
 
   const handleAttemptMove = async (orig: string, dest: string, promo?: string) => {
-    if (!boardState || boardState.is_game_over || thinking || viewPly !== null) return;
+    if (
+      !boardState ||
+      boardState.is_game_over ||
+      thinking ||
+      viewPly !== null ||
+      clockExpired !== null ||
+      startingGame
+    ) {
+      return;
+    }
+    const mover = boardState.turn;
+    const sessionId = gameSessionRef.current;
+    ensureClockStarted(mover);
     try {
       setPlayError(null);
       const next = await api.tryPlayerMove(uciMoves, orig, dest, promo);
+      if (gameSessionRef.current !== sessionId || clockExpiredRef.current) return;
       setUciMoves(next.move_history_uci);
       setBoardState(next);
+      applyClockAfterMove(mover);
     } catch (err) {
+      if (gameSessionRef.current !== sessionId || clockExpiredRef.current) return;
       setPlayError(String(err));
       const synced = await api.getBoardState(uciMoves);
-      setBoardState(synced);
+      if (gameSessionRef.current === sessionId && !clockExpiredRef.current) {
+        setBoardState(synced);
+      }
     }
   };
 
@@ -273,6 +421,9 @@ export function PlayPage({
     setViewPly(null);
     setSavedFlag(false);
     const next = await api.getBoardState(trimmed);
+    if (clockStartedRef.current && !clockExpiredRef.current) {
+      setClockActive(next.turn);
+    }
     setBoardState(next);
   };
 
@@ -307,7 +458,12 @@ export function PlayPage({
 
   const displayState = previewState ?? boardState;
   const playableColor: 'white' | 'black' | 'both' | null =
-    !boardState || boardState.is_game_over || thinking || viewPly !== null
+    !boardState ||
+    boardState.is_game_over ||
+    thinking ||
+    viewPly !== null ||
+    clockExpired !== null ||
+    startingGame
       ? null
       : (boardState.turn === 'white' ? whiteControl : blackControl) === 'human'
         ? boardState.turn
@@ -328,6 +484,43 @@ export function PlayPage({
 
   const totalPlies = uciMoves.length;
   const activePly = viewPly ?? totalPlies;
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        target.closest(
+          'input, textarea, select, [contenteditable="true"], [role="listbox"], [role="menu"]'
+        )
+      ) {
+        return;
+      }
+      if (shareOpen || otherModalOpen || document.querySelector('[role="dialog"]')) return;
+
+      if (event.key === 'ArrowLeft') {
+        if (totalPlies === 0) return;
+        event.preventDefault();
+        setViewPly((prev) => {
+          const current = prev ?? totalPlies;
+          return current <= 0 ? prev : current - 1;
+        });
+      } else {
+        if (viewPly === null) return;
+        event.preventDefault();
+        setViewPly((prev) => {
+          if (prev === null) return null;
+          const next = prev + 1;
+          return next >= totalPlies ? null : next;
+        });
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [totalPlies, viewPly, shareOpen, otherModalOpen]);
 
   return (
     <Box
@@ -393,6 +586,16 @@ export function PlayPage({
                 <IconRepeat size={18} />
               </ActionIcon>
             </Tooltip>
+            <Tooltip label="Share / export game" position="right">
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                disabled={!boardState}
+                onClick={() => setShareOpen(true)}
+              >
+                <IconShare size={18} />
+              </ActionIcon>
+            </Tooltip>
             {effectiveMode === 'two_player' && (
               <Tooltip label="Undo Last Move (2 Player)" position="right">
                 <ActionIcon
@@ -409,7 +612,11 @@ export function PlayPage({
               <ActionIcon
                 variant="subtle"
                 color="red"
-                disabled={Boolean(boardState?.is_game_over) || uciMoves.length === 0}
+                disabled={
+                  Boolean(boardState?.is_game_over) ||
+                  uciMoves.length === 0 ||
+                  clockExpired !== null
+                }
                 onClick={handleResign}
               >
                 <IconFlag size={18} />
@@ -435,8 +642,17 @@ export function PlayPage({
         </Paper>
       </Box>
 
-      {/* Right Column: En Croissant-style White/Black Setup + Opening + Move List */}
+      {/* Right Column: Clock, Setup, Opening, and Move List */}
       <Stack gap="md" style={{ width: 450, minWidth: 370, height: '100%' }}>
+        <ClockStrip
+          whiteMs={whiteMs}
+          blackMs={blackMs}
+          active={clockActive}
+          expired={clockExpired}
+          incrementSeconds={clockIncrement}
+          gameOver={Boolean(boardState?.is_game_over)}
+        />
+
         {/* Side-by-side White vs Black Setup Card */}
         <Paper p="md" radius="md" bg="#181d28" style={{ border: '1px solid #262f42' }}>
           <Stack gap="sm">
@@ -642,6 +858,15 @@ export function PlayPage({
               </Alert>
             )}
 
+            <Divider color="#242c3e" />
+            <ClockControls
+              minutes={clockMinutes}
+              increment={clockIncrement}
+              onMinutesChange={setClockMinutes}
+              onIncrementChange={setClockIncrement}
+              onReset={() => resetClock()}
+            />
+
             <Button
               fullWidth
               color="blue"
@@ -821,6 +1046,13 @@ export function PlayPage({
           </Button>
         </Stack>
       </Modal>
+
+      <ShareGameModal
+        opened={shareOpen}
+        onClose={() => setShareOpen(false)}
+        pgn={boardState?.pgn_text ?? ''}
+        fen={displayState?.fen ?? ''}
+      />
     </Box>
   );
 }

@@ -403,8 +403,14 @@ async fn get_board_state(
     state: State<'_, AppState>,
     uci_moves: Vec<String>,
     resigned_by: Option<String>,
+    timed_out_by: Option<String>,
 ) -> AppResult<BoardStatePayload> {
-    build_board_state(&uci_moves, Some(&state.eco), resigned_by.as_deref())
+    build_board_state(
+        &uci_moves,
+        Some(&state.eco),
+        resigned_by.as_deref(),
+        timed_out_by.as_deref(),
+    )
 }
 
 #[tauri::command]
@@ -418,7 +424,7 @@ async fn try_player_move(
     let resolved_uci = resolve_user_move(&uci_moves, &orig, &dest, promo.as_deref())?;
     let mut next_moves = uci_moves;
     next_moves.push(resolved_uci);
-    build_board_state(&next_moves, Some(&state.eco), None)
+    build_board_state(&next_moves, Some(&state.eco), None, None)
 }
 
 #[tauri::command]
@@ -426,7 +432,7 @@ async fn engine_play_move(
     state: State<'_, AppState>,
     uci_moves: Vec<String>,
 ) -> AppResult<EngineMoveResponse> {
-    let current = build_board_state(&uci_moves, Some(&state.eco), None)?;
+    let current = build_board_state(&uci_moves, Some(&state.eco), None, None)?;
     if current.is_game_over {
         return Err(AppError::Chess("Game is already over".into()));
     }
@@ -451,7 +457,7 @@ async fn engine_play_move(
 
     let mut next_moves = uci_moves;
     next_moves.push(best.uci.clone());
-    let board_state = build_board_state(&next_moves, Some(&state.eco), None)?;
+    let board_state = build_board_state(&next_moves, Some(&state.eco), None, None)?;
     Ok(EngineMoveResponse {
         board_state,
         chosen_uci: best.uci.clone(),
@@ -466,7 +472,7 @@ async fn custom_engine_play_move(
     uci_moves: Vec<String>,
     profile_id: i64,
 ) -> AppResult<CustomMoveResponse> {
-    let current = build_board_state(&uci_moves, Some(&state.eco), None)?;
+    let current = build_board_state(&uci_moves, Some(&state.eco), None, None)?;
     if current.is_game_over {
         return Err(AppError::Chess("Game is already over".into()));
     }
@@ -490,7 +496,7 @@ async fn custom_engine_play_move(
 
     let mut next_moves = uci_moves;
     next_moves.push(decision.chosen_uci.clone());
-    let board_state = build_board_state(&next_moves, Some(&state.eco), None)?;
+    let board_state = build_board_state(&next_moves, Some(&state.eco), None, None)?;
     Ok(CustomMoveResponse {
         board_state,
         decision,
@@ -537,6 +543,19 @@ async fn save_local_game(
 #[tauri::command]
 async fn list_local_games(state: State<'_, AppState>) -> AppResult<Vec<LocalGameRecord>> {
     state.db.list_local_games(30)
+}
+
+#[tauri::command]
+async fn save_pgn_file(path: String, content: String) -> AppResult<String> {
+    let mut target = std::path::PathBuf::from(path);
+    if target.as_os_str().is_empty() {
+        return Err(AppError::Validation("No file path selected".into()));
+    }
+    if target.extension().is_none() {
+        target.set_extension("pgn");
+    }
+    std::fs::write(&target, content)?;
+    Ok(target.to_string_lossy().into_owned())
 }
 
 #[tauri::command]
@@ -851,6 +870,7 @@ pub fn run() {
             new_engine_game,
             save_local_game,
             list_local_games,
+            save_pgn_file,
             get_puzzle_stats,
             scan_puzzle_database,
             import_puzzle_archive,

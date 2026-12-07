@@ -57,10 +57,15 @@ export const api = {
       sampleSize,
     }),
 
-  getBoardState: (uciMoves: string[], resignedBy?: string | null) =>
+  getBoardState: (
+    uciMoves: string[],
+    resignedBy?: string | null,
+    timedOutBy?: 'white' | 'black' | null
+  ) =>
     invoke<BoardStatePayload>('get_board_state', {
       uciMoves,
       resignedBy: resignedBy ?? null,
+      timedOutBy: timedOutBy ?? null,
     }),
 
   tryPlayerMove: (uciMoves: string[], orig: string, dest: string, promo?: string | null) =>
@@ -94,6 +99,9 @@ export const api = {
   }) => invoke<number>('save_local_game', params),
 
   listLocalGames: () => invoke<LocalGameRecord[]>('list_local_games'),
+
+  savePgnFile: (path: string, content: string) =>
+    invoke<string>('save_pgn_file', { path, content }),
 
   getPuzzleStats: () => invoke<PuzzleDatabaseStats>('get_puzzle_stats'),
 
