@@ -5,6 +5,30 @@ All notable changes to Stockfish Learner are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-07
+
+### Added
+
+- **Chess clock:** configurable initial minutes and per-move increment, independent countdowns
+  for White and Black, active-side highlighting, low-time warnings, and a reset/redo control.
+  The clock starts with **Start game** or on the first move, applies the increment after every
+  completed move, and adjudicates a timeout with the correct PGN result.
+- **Move-history keyboard navigation:** the left and right arrow keys step back and forward one
+  move at a time, stopping at the initial and current positions. Navigation is ignored while
+  typing, using menus, or when a dialog is open.
+- **Game sharing dialog:** a square, three-tab dialog for copying the PGN, copying the current
+  FEN, and downloading the PGN through the native save dialog.
+- **PGN save support:** a new backend command and native save-dialog permission for writing
+  exported PGN files.
+- **Timeout coverage:** a Rust unit test verifies that timeouts produce the correct game result.
+
+### Changed
+
+- Application version bumped to `0.3.0`.
+- **PGN and FEN fields** remain selectable in the share dialog despite the application-wide
+  `user-select: none` styling.
+- **Clock increments** apply after every completed move, including the first move.
+
 ## [0.2.0] - 2026-12-06
 
 ### Added

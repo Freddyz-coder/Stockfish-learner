@@ -1,6 +1,6 @@
 [package]
 name = "stockfish-learner"
-version = "0.2.0"
+version = "0.3.0"
 description = "Behavioral cloning chess learner and Stockfish 19 personal trainer"
 authors = ["Stockfish Learner Contributors"]
 license = "GPL-3.0-or-later"

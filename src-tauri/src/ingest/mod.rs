@@ -16,7 +16,8 @@ use crate::db::{NewGameRow, SourceCategory, SplitGroup};
 use crate::eco::EcoBook;
 use crate::error::{AppError, AppResult};
 
-const APP_USER_AGENT: &str = "StockfishLearner/0.2.0 (https://github.com/stockfish-learner; local-desktop-client)";
+const APP_USER_AGENT: &str =
+    "StockfishLearner/0.3.0 (https://github.com/stockfish-learner; local-desktop-client)";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AccountCheckResult {

@@ -2,6 +2,8 @@
 
 A desktop chess companion for **Arch Linux x86-64** (built with **Tauri v2**, **Rust**, **React**, **Mantine UI**, and **Chessground**) that learns your personal playing style from Lichess or Chess.com PGNs using **Behavioral Cloning (Listwise Softmax GBDT)** and pairs it with **Stockfish 19** tactical verification.
 
+**Current release:** `0.3.0` (2026-12-07)
+
 ## Screenshots
 
 | Home | Play | Puzzles |
@@ -27,6 +29,8 @@ A desktop chess companion for **Arch Linux x86-64** (built with **Tauri v2**, **
 - **Stockfish-Verified Personalized Play:** Ranks all legal moves in a position, explicitly verifies out-of-Top-8 style candidates via Stockfish `searchmoves`, bounds risk with **Max Allowable Centipawn Loss**, and always keeps the engine's objectively strongest move as a fallback.
 - **Honest Statistical Profiling:** Separates directly measured PGN statistics from heuristic estimates and disclosures of what cannot be observed from PGNs, with Wilson 95% confidence intervals and reliability badges (`Scarce`, `Limited`, `Good`, `Great`).
 - **Play Modes:** `2 Player` (with Undo), `Custom Stockfish` ("Me" or "Another player"), and `Stockfish 19` (`go depth N`, `UCI_LimitStrength`, `UCI_Elo`). `Analysis Board` and the Settings `Danger Zone` (`Reset Application Data` / `Uninstall Application`) are included as disabled visual mockups in this version.
+- **Timed Games:** configurable initial minutes and per-move increment, independent countdown clocks, reset/redo controls, low-time warnings, and timeout adjudication with saved results.
+- **History Review & Export:** `←` / `→` keyboard navigation steps through the game one move at a time, while the square share dialog copies PGN/FEN or downloads the PGN through the native save dialog.
 - **Puzzle Trainer:** Imports Lichess puzzle CSV, JSON/JSONL, and `[FEN]`-tagged PGN from compressed archives, with difficulty bands, include/exclude theme filters, two-stage hints, streaks, and solved statistics.
 
 ## Stockfish 19 Setup
